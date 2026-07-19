@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { parseTags, buildCapsule, computeStats, moodMeta, sorters, MOODS } from '../capsule.js'
+import { parseTags, buildCapsule, computeStats, moodMeta, sorters, MOODS, parsePayload } from '../capsule.js'
 
 describe('capsule', () => {
   it('parseTags cleans, dedupes, lowercases and strips #', () => {
@@ -58,5 +58,25 @@ describe('capsule', () => {
 
   it('exposes 6 moods', () => {
     expect(MOODS).toHaveLength(6)
+  })
+
+  it('parsePayload decodes the JSON bundle format', () => {
+    const raw = JSON.stringify({ v: 1, message: 'hello', photo: 'data:image/jpeg;base64,xxx' })
+    expect(parsePayload(raw)).toEqual({ message: 'hello', photo: 'data:image/jpeg;base64,xxx' })
+  })
+
+  it('parsePayload falls back to raw string for legacy capsules', () => {
+    expect(parsePayload('just a plain message')).toEqual({ message: 'just a plain message', photo: null })
+  })
+
+  it('parsePayload handles JSON without a message key as plain text', () => {
+    const raw = JSON.stringify({ foo: 'bar' })
+    expect(parsePayload(raw)).toEqual({ message: raw, photo: null })
+  })
+
+  it('buildCapsule records hasPhoto and notify defaults', () => {
+    const c = buildCapsule({ id: 'y', unlockAt: '2030-01-01T00:00:00Z', sealed: {}, hasPhoto: true })
+    expect(c.hasPhoto).toBe(true)
+    expect(c.notify).toBe(false)
   })
 })

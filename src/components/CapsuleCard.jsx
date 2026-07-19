@@ -40,6 +40,9 @@ export default function CapsuleCard({ capsule }) {
       {capsule.encrypted && (
         <div className="meta"><span>🔐 Encrypted (passphrase required)</span></div>
       )}
+      {capsule.hasPhoto && (
+        <div className="meta"><span>📷 Photo attached</span></div>
+      )}
     </Link>
   )
 }

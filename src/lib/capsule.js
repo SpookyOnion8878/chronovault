@@ -21,7 +21,7 @@ export function moodMeta(key) {
  * Build a capsule object ready for storage.
  * `sealed` is the { salt, iv, ciphertext } payload from crypto.encryptText.
  */
-export function buildCapsule({ id, title, unlockAt, mood, tags, sealed, encrypted }) {
+export function buildCapsule({ id, title, unlockAt, mood, tags, sealed, encrypted, hasPhoto }) {
   return {
     id,
     title: title?.trim() || 'Untitled capsule',
@@ -30,10 +30,29 @@ export function buildCapsule({ id, title, unlockAt, mood, tags, sealed, encrypte
     mood: mood || 'reflective',
     tags: Array.isArray(tags) ? tags : parseTags(tags),
     encrypted: Boolean(encrypted),
+    hasPhoto: Boolean(hasPhoto),
     sealed, // { salt, iv, ciphertext } when encrypted, or { plaintext } otherwise
     opened: false,
     openedAt: null,
+    notify: false, // reminder scheduled?
   }
+}
+
+/**
+ * Decode a decrypted capsule payload string into { message, photo }.
+ * Supports the new JSON bundle format and legacy plain-text messages.
+ */
+export function parsePayload(text) {
+  if (typeof text !== 'string') return { message: '', photo: null }
+  try {
+    const obj = JSON.parse(text)
+    if (obj && typeof obj === 'object' && 'message' in obj) {
+      return { message: obj.message || '', photo: obj.photo || null }
+    }
+  } catch {
+    // legacy capsules stored the raw message string
+  }
+  return { message: text, photo: null }
 }
 
 /** Parse a comma/space separated tag string into a clean array. */

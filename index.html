@@ -7,6 +7,22 @@
     <meta name="description" content="ChronoVault — write encrypted messages to your future self, sealed until an unlock date arrives." />
     <meta name="theme-color" content="#0b1020" />
     <title>ChronoVault — Digital Time Capsule</title>
+    <!-- GitHub Pages SPA fallback: restore the real path stashed by 404.html -->
+    <script>
+      (function () {
+        var l = window.location
+        if (l.search[1] === '/') {
+          var decoded = l.search
+            .slice(1)
+            .split('&')
+            .map(function (s) {
+              return s.replace(/~and~/g, '&')
+            })
+            .join('?')
+          window.history.replaceState(null, null, l.pathname.slice(0, -1) + decoded + l.hash)
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

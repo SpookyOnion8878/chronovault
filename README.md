@@ -2,6 +2,8 @@
 
 > Write encrypted messages to your future self. Seal them today, unlock them when their time comes.
 
+**🌐 Live demo:** https://spookyonion8878.github.io/chronovault/
+
 ChronoVault is an **offline-first** web app where you compose a message, choose a future unlock date, and optionally encrypt it with a passphrase (AES-256-GCM via the native Web Crypto API). The capsule stays **sealed** — with a live countdown — until the unlock moment arrives. No servers, no accounts, no tracking: everything lives in your browser.
 
 Built with **React 18 + Vite + React Router**, fully tested with **Vitest**, and shipped with Docker.
@@ -14,6 +16,8 @@ Most "note apps" let you read your notes instantly. ChronoVault deliberately **l
 
 - 🔐 **Real encryption** — PBKDF2 (150k iterations) + AES-256-GCM. Forget the passphrase and the capsule is gone forever (by design).
 - ⏳ **Time-locked** — capsules cannot be opened before their unlock date. Live per-second countdown.
+- 📷 **Photo attachments** — attach a photo to a capsule; it's downscaled, compressed, and encrypted together with your message.
+- 🔔 **Unlock reminders** — opt in to a browser notification that fires the moment a capsule unlocks (while the app is open).
 - 😌 **Mood & tags** — capture how you felt and categorize your capsules.
 - 📊 **Insights** — mood distribution and top tags across your whole vault.
 - 💾 **Backup / restore** — export & import your entire vault as JSON.
@@ -59,6 +63,14 @@ npm run preview   # → http://localhost:4173
 ```
 
 > Requires **Node.js 18+** (developed on Node 24).
+
+---
+
+## 🚀 Deploy to GitHub Pages
+
+This repo ships with `.github/workflows/deploy.yml`. On every push to `main` it runs tests, builds with the correct base path (`/<repo>/`), and publishes to GitHub Pages automatically.
+
+One-time setup: **Repo → Settings → Pages → Build and deployment → Source = GitHub Actions**. The SPA works on hard-refresh via a `404.html` redirect trick (see `public/404.html`).
 
 ---
 

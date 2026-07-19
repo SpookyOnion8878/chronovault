@@ -1,4 +1,4 @@
-import { createContext, useContext, useCallback, useEffect, useMemo, useState } from 'react'
+import { createContext, useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   loadCapsules,
   addCapsule as addCapsuleStore,
@@ -7,6 +7,7 @@ import {
   loadSettings,
   saveSettings as saveSettingsStore,
 } from '../lib/storage.js'
+import { startReminderLoop } from '../lib/notify.js'
 
 const VaultContext = createContext(null)
 
@@ -26,6 +27,22 @@ export function VaultProvider({ children }) {
 
   const updateCapsule = useCallback((id, patch) => {
     setCapsules(updateCapsuleStore(id, patch))
+  }, [])
+
+  // Keep a ref to the latest capsules so the reminder loop always sees fresh data.
+  const capsulesRef = useRef(capsules)
+  useEffect(() => {
+    capsulesRef.current = capsules
+  }, [capsules])
+
+  // Start a background reminder loop that fires browser notifications when
+  // opted-in capsules unlock. Marks them notified so they don't re-fire.
+  useEffect(() => {
+    const stop = startReminderLoop(
+      () => capsulesRef.current,
+      (id) => setCapsules(updateCapsuleStore(id, { notify: false })),
+    )
+    return stop
   }, [])
 
   const removeCapsule = useCallback((id) => {

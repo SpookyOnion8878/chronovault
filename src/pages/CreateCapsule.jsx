@@ -5,6 +5,7 @@ import { MOODS, buildCapsule, parseTags } from '../lib/capsule.js'
 import { encryptText } from '../lib/crypto.js'
 import { makeId } from '../lib/storage.js'
 import { isoInDays, formatDate } from '../lib/dates.js'
+import { processImageFile } from '../lib/image.js'
 
 const PRESETS = [
   { label: '1 week', days: 7 },
@@ -26,10 +27,28 @@ export default function CreateCapsule() {
   const [encrypt, setEncrypt] = useState(true)
   const [passphrase, setPassphrase] = useState('')
   const [passphrase2, setPassphrase2] = useState('')
+  const [photo, setPhoto] = useState(null)
+  const [photoBusy, setPhotoBusy] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
   const applyPreset = (days) => setUnlockAt(isoInDays(days))
+
+  async function handlePhoto(e) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    setError('')
+    setPhotoBusy(true)
+    try {
+      const dataURL = await processImageFile(file)
+      setPhoto(dataURL)
+    } catch (err) {
+      setError(err.message || 'Could not process the image.')
+    } finally {
+      setPhotoBusy(false)
+      e.target.value = ''
+    }
+  }
 
   async function handleSubmit(e) {
     e.preventDefault()
@@ -57,11 +76,13 @@ export default function CreateCapsule() {
 
     setBusy(true)
     try {
+      // Bundle the message and optional photo into one payload, then seal it.
+      const payload = JSON.stringify({ v: 1, message, photo: photo || null })
       let sealed
       if (encrypt) {
-        sealed = await encryptText(message, passphrase)
+        sealed = await encryptText(payload, passphrase)
       } else {
-        sealed = { plaintext: message }
+        sealed = { plaintext: payload }
       }
       const capsule = buildCapsule({
         id: makeId(),
@@ -71,6 +92,7 @@ export default function CreateCapsule() {
         tags: parseTags(tags),
         sealed,
         encrypted: encrypt,
+        hasPhoto: Boolean(photo),
       })
       addCapsule(capsule)
       navigate(`/capsule/${capsule.id}`)
@@ -134,6 +156,39 @@ export default function CreateCapsule() {
           <span className="hint">Comma separated. e.g. goals, health, career</span>
           <input value={tags} onChange={(e) => setTags(e.target.value)} placeholder="goals, reflection" />
         </label>
+
+        <div className="field">
+          Photo (optional)
+          <span className="hint">Attach a photo to this moment. It gets encrypted with your message.</span>
+          {photo ? (
+            <div className="card" style={{ padding: 12 }}>
+              <img
+                src={photo}
+                alt="capsule attachment preview"
+                style={{ maxWidth: '100%', borderRadius: 10, display: 'block' }}
+              />
+              <button
+                type="button"
+                className="btn danger"
+                style={{ marginTop: 10 }}
+                onClick={() => setPhoto(null)}
+              >
+                Remove photo
+              </button>
+            </div>
+          ) : (
+            <label className="btn" style={{ width: 'fit-content' }}>
+              {photoBusy ? 'Processing…' : '📷 Choose image'}
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhoto}
+                disabled={photoBusy}
+                style={{ display: 'none' }}
+              />
+            </label>
+          )}
+        </div>
 
         <div className="field">
           Unlock date

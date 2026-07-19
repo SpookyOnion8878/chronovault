@@ -3,8 +3,12 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useVault } from '../context/VaultContext.jsx'
 import Countdown from '../components/Countdown.jsx'
 import { isUnlocked, formatDate } from '../lib/dates.js'
-import { moodMeta } from '../lib/capsule.js'
+import { moodMeta, parsePayload } from '../lib/capsule.js'
 import { decryptText } from '../lib/crypto.js'
+import {
+  notificationPermission,
+  requestNotificationPermission,
+} from '../lib/notify.js'
 
 export default function CapsuleDetail() {
   const { id } = useParams()
@@ -15,9 +19,32 @@ export default function CapsuleDetail() {
 
   const [passphrase, setPassphrase] = useState('')
   const [revealed, setRevealed] = useState(null)
+  const [revealedPhoto, setRevealedPhoto] = useState(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [notifPerm, setNotifPerm] = useState(notificationPermission())
+  const [notifMsg, setNotifMsg] = useState('')
+
+  async function handleEnableReminder() {
+    setNotifMsg('')
+    let perm = notificationPermission()
+    if (perm === 'default') {
+      perm = await requestNotificationPermission()
+      setNotifPerm(perm)
+    }
+    if (perm === 'granted') {
+      updateCapsule(capsule.id, { notify: true })
+      setNotifMsg('You will be notified here when this capsule unlocks.')
+    } else if (perm === 'denied') {
+      setNotifMsg('Notifications are blocked. Enable them in your browser settings to use reminders.')
+    }
+  }
+
+  function handleDisableReminder() {
+    updateCapsule(capsule.id, { notify: false })
+    setNotifMsg('Reminder turned off.')
+  }
 
   if (!capsule) {
     return (
@@ -38,13 +65,15 @@ export default function CapsuleDetail() {
     setError('')
     setBusy(true)
     try {
-      let text
+      let raw
       if (capsule.encrypted) {
-        text = await decryptText(capsule.sealed, passphrase)
+        raw = await decryptText(capsule.sealed, passphrase)
       } else {
-        text = capsule.sealed.plaintext
+        raw = capsule.sealed.plaintext
       }
-      setRevealed(text)
+      const { message, photo } = parsePayload(raw)
+      setRevealed(message)
+      setRevealedPhoto(photo)
       if (!capsule.opened) {
         updateCapsule(capsule.id, { opened: true, openedAt: new Date().toISOString() })
       }
@@ -110,11 +139,34 @@ export default function CapsuleDetail() {
             <Countdown unlockAt={capsule.unlockAt} />
           </div>
           <p className="page-sub">Come back on {formatDate(capsule.unlockAt)}.</p>
+
+          <div style={{ marginTop: 20 }}>
+            {notifPerm === 'unsupported' ? (
+              <p className="page-sub">Your browser does not support notifications.</p>
+            ) : capsule.notify ? (
+              <button className="btn" onClick={handleDisableReminder}>🔔 Reminder on — tap to turn off</button>
+            ) : (
+              <button className="btn primary" onClick={handleEnableReminder}>
+                🔔 Remind me when it unlocks
+              </button>
+            )}
+            {notifMsg && <p className="page-sub" style={{ marginTop: 10 }}>{notifMsg}</p>}
+            <p className="page-sub" style={{ marginTop: 6, fontSize: 12 }}>
+              Reminders fire while ChronoVault is open in your browser.
+            </p>
+          </div>
         </div>
       ) : revealed !== null ? (
         <div className="card">
           <h2>💌 Your message</h2>
           <div className="reveal">{revealed}</div>
+          {revealedPhoto && (
+            <img
+              src={revealedPhoto}
+              alt="capsule attachment"
+              style={{ maxWidth: '100%', borderRadius: 12, marginTop: 14, display: 'block' }}
+            />
+          )}
           {capsule.opened && (
             <p className="page-sub" style={{ marginTop: 12 }}>
               First opened {formatDate(capsule.openedAt)}.
