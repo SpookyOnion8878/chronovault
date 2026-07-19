@@ -1,0 +1,21 @@
+services:
+  chronovault:
+    build: .
+    container_name: chronovault
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+  # Optional: run the Vite dev server in a container for local development.
+  # Start with: docker compose --profile dev up chronovault-dev
+  chronovault-dev:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    ports:
+      - "5173:5173"
+    profiles:
+      - dev
